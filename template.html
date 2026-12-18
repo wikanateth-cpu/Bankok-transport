@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>เดินทางไทย – รถเมล์ รถไฟฟ้า วางแผนเส้นทาง</title>
+<meta name="claude:search" content="เว็บติดตามรถเมล์ รถไฟฟ้า BTS MRT รถไฟ และเรือทั่วประเทศไทย จากข้อมูล GTFS ดูแผนที่เส้นทาง ตำแหน่งรถตามตารางเดินรถ เวลาออกรถของแต่ละป้าย และวางแผนการเดินทางจากป้ายหนึ่งไปอีกป้าย ดูที่อยู่ป้ายและที่จอดรถใกล้สถานี (Park and Ride)  พร้อมค่าโดยสารรถไฟฟ้า ใช้งานได้ทั้งมือถือและคอมพิวเตอร์">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#e8edef;--pn:#fff;--ink:#16233a;--mut:#5d6b7c;--ln:#cdd6db;--ac:#0b7a75;--cv:#f4f7f8;--st:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1620;--pn:#17222f;--ink:#e6edf3;--mut:#93a1b1;--ln:#2b3a4a;--ac:#38c2b8;--cv:#101a25;--st:#17222f}}
+:root[data-theme=dark]{--bg:#0e1620;--pn:#17222f;--ink:#e6edf3;--mut:#93a1b1;--ln:#2b3a4a;--ac:#38c2b8;--cv:#101a25;--st:#17222f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px)}
+#app{display:grid;grid-template-columns:400px 1fr;height:100%}
+aside{background:var(--pn);border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+header{padding:14px 16px 8px}h1{font-size:19px;margin:0}header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--ln)}nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:9px;font:600 14px inherit;font-family:inherit;color:var(--mut);cursor:pointer}nav button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+.pane{flex:1;overflow:auto;padding:12px 16px}.pane[hidden]{display:none}
+input,button.go{font:inherit;color:var(--ink);background:var(--cv);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;width:100%;margin:3px 0}
+button.go{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer;margin-top:8px}
+button:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--ln);border-radius:99px;padding:3px 11px;font-size:13px;cursor:pointer;background:var(--cv);color:var(--mut);user-select:none}.chip.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.rt{display:inline-block;min-width:34px;text-align:center;padding:1px 7px;border-radius:4px;color:#fff;font-weight:700;font-size:13px;margin-right:6px}
+.row{padding:8px 0;border-bottom:1px solid var(--ln);cursor:pointer}.row small,.mut{color:var(--mut);font-size:13px}
+.leg{display:flex;gap:10px;margin:6px 0}.leg i{width:6px;border-radius:3px;flex:none}
+.card{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin:10px 0;cursor:pointer;background:var(--cv)}.card.sel{border-color:var(--ac)}
+.big{font-size:20px;font-weight:700}
+#ft{border-top:1px solid var(--ln);padding:8px 16px;font-size:12px;color:var(--mut);max-height:42%;overflow:auto}#ft summary{cursor:pointer;font-weight:600;color:var(--ink)}#ft a{color:var(--ac)}#ft p{margin:6px 0}
+#mapw{position:relative;min-height:0;background:var(--cv)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}#zoom button{width:36px;height:36px;font-size:20px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);border-radius:6px;cursor:pointer}
+#note{position:absolute;left:10px;bottom:10px;background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--mut);max-width:80%}
+@media (max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:46vh 1fr}#mapw{order:-1}aside{border-right:0;border-top:1px solid var(--ln)}}
+</style></head><body>
+<div id="app"><aside>
+<header><h1>เดินทางไทย</h1><p id="clock"></p></header>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="b">วางแผนเดินทาง</button><button role="tab" aria-selected="false" data-t="a">รถและเส้นทาง</button></nav>
+<section class="pane" id="a" hidden>
+<button class="go" id="me" style="margin-top:0">📍 ค้นหาจุดขึ้นรถใกล้ฉัน</button>
+<input id="q" placeholder="ค้นหาสาย หรือชื่อป้าย เช่น 1-12, BTS สยาม" autocomplete="off">
+<div class="chips" id="flt"></div><div id="info"></div><div id="list"></div></section>
+<section class="pane" id="b">
+<button class="go" id="mep" style="margin-top:0">📍 หาตำแหน่งและป้าย/สถานีใกล้ฉัน</button>
+<input id="o" list="dl" placeholder="ต้นทาง (ชื่อป้ายหรือสถานี)"><input id="d" list="dl" placeholder="ปลายทาง"><datalist id="dl"></datalist>
+<input id="tm" type="time" aria-label="เวลาออกเดินทาง"><button class="go" id="go">ค้นหาเส้นทาง</button>
+<p class="mut">เลือกป้ายบนแผนที่แล้วกด “ตั้งเป็นต้นทาง/ปลายทาง” ก็ได้ ระบบคำนวณจากตารางเดินรถ รวมเดินไม่เกิน 300 ม. และต่อรถได้ 1 ครั้ง</p><div id="nearp"></div><div id="res"></div></section>
+<footer id="ft"><details><summary>แหล่งข้อมูลและสิทธิ์การใช้งาน</summary>
+<p>ข้อมูลตารางเดินรถ (GTFS): Office of Transport and Traffic Policy and Planning, Thailand (สำนักงานนโยบายและแผนการขนส่งและจราจร กระทรวงคมนาคม) · <a href="https://namntang.otp.go.th/" target="_blank" rel="noopener">namntang.otp.go.th</a> · ข้อมูลเวอร์ชัน 17 ธ.ค. 2026 ใช้ได้ถึง 31 ธ.ค. 2026</p>
+<p>สัญญาอนุญาต: Transitland ระบุว่าฟีดนี้ใช้ CC BY 4.0 (ต้องให้เครดิตผู้เผยแพร่) แต่ไฟล์ที่ใช้สร้างเว็บนี้ไม่ได้ระบุสัญญาอนุญาตไว้เอง ผู้นำไปเผยแพร่ต่อควรยืนยันกับ สนข. อีกครั้ง</p>
+<p>ที่อยู่ป้ายและที่จอดรถ: ระบบนำทาง (Namtang) ของ สนข. ยังไม่ได้ยืนยันสัญญาอนุญาตของชุดข้อมูลนี้</p>
+<p>ตำแหน่งรถคำนวณจากตารางเดินรถ ไม่ใช่ GPS จริง เวลาจริงอาจต่างจากตาราง เว็บนี้ไม่ใช่บริการทางการของ สนข. · ช่องทางติดต่อผู้เผยแพร่ข้อมูล: <a href="https://m.me/namtangugoweguide" target="_blank" rel="noopener">Messenger</a></p>
+<p>ลิงก์ไปแอป ViaBus, TSB Go Plus และ BTS SkyTrain เป็นลิงก์ไปหน้าแอปในร้านแอป ไม่ได้เปิดสายหรือป้ายนั้นโดยตรง ต้องค้นหาเลขสายในแอปเอง รถของ ไทย สมายล์ บัส ใช้ TSB Go Plus รถไฟฟ้า BTS ใช้ BTS SkyTrain ส่วนสายอื่นใช้ ViaBus ซึ่งอาจไม่มีครบทุกสาย แอปเป็นของบริษัทอื่น ไม่ใช่ผู้พัฒนาเว็บนี้</p>
+</details></footer>
+</aside>
+<div id="mapw"><canvas id="cv" aria-label="แผนที่เส้นทาง"></canvas><div id="zoom"><button id="zi" aria-label="ขยาย">+</button><button id="zo" aria-label="ย่อ">−</button></div>
+<div id="note">จุดสีบนรถไฟฟ้า/รถไฟ/สายที่เลือก คือตำแหน่งตามตารางเดินรถ ไม่ใช่ GPS จริง</div></div></div>
+<script>
+const D=/*DATA*/;
+const {S,R,P,C,X,F,RF,A,K,TC,PK}=D,TY=['BTS / ARL','MRT','รถไฟ','รถเมล์ / โดยสาร','เรือ'];
+const $=i=>document.getElementById(i),nm=s=>s.split(';')[0],css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const hm=t=>{t=Math.round(t/60);return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const rtc=r=>`<span class="rt" style="background:${R[r][3]}">${R[r][0].slice(0,12)}</span>`;
+// time & services
+function bkk(){const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+ return{date:p.year+p.month+p.day,dow:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday),sec:(+p.hour%24)*3600+p.minute*60+ +p.second}}
+const T0=bkk(),act=new Set();
+for(const k in C){const c=C[k];if(c[c[0]*0+T0.dow]&&T0.date>=c[7]&&T0.date<=c[8])act.add(+k)}
+X.forEach(([s,d,e])=>{if(d==T0.date)e==1?act.add(+s):act.delete(+s)});
+// departures at pattern position
+function deps(pi,pos,t,n){const p=P[pi],o=p[4][pos],out=[];
+ for(const [sv,w] of p[5]){if(!act.has(sv))continue;
+  if(Array.isArray(w)){for(const [s,e,h] of w){if(h<=0)continue;let k=Math.max(0,Math.ceil((t-o-s)/h));for(let c=0;c<n;c++,k++){const d=s+k*h;if(d>=e)break;out.push(d+o)}}}
+  else if(w+o>=t)out.push(w+o)}
+ return out.sort((a,b)=>a-b).slice(0,n)}
+// index
+const SP=S.map(()=>[]);P.forEach((p,i)=>p[3].forEach((s,j)=>SP[s].push([i,j])));
+const rail=new Set();P.forEach(p=>{if(R[p[0]][2]<3)p[3].forEach(s=>rail.add(s))});
+const G={};S.forEach((s,i)=>{const k=Math.floor(s[1]*300)+','+Math.floor(s[2]*300);(G[k]=G[k]||[]).push(i)});
+const dist=(a,b)=>Math.hypot((a[1]-b[1])*111000,(a[2]-b[2])*108000);
+function near(i,r){const s=S[i],cx=Math.floor(s[1]*300),cy=Math.floor(s[2]*300),o=[];
+ for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++)for(const j of G[x+','+y]||[]){const d=dist(s,S[j]);if(d<=r&&SP[j].length)o.push([j,d*1.3/1.1])}return o}
+// lines
+const L=[],seen=new Set();P.forEach((p,i)=>{if(p[2]<0||seen.has(p[2]))return;seen.add(p[2]);const h=D.H[p[2]],pts=[];let a=h[0],b=h[1];pts.push([a/1e5,b/1e5]);for(let k=2;k<h.length;k+=2){a+=h[k];b+=h[k+1];pts.push([a/1e5,b/1e5])}
+ const bb=[1e9,1e9,-1e9,-1e9];pts.forEach(q=>{bb[0]=Math.min(bb[0],q[0]);bb[1]=Math.min(bb[1],q[1]);bb[2]=Math.max(bb[2],q[0]);bb[3]=Math.max(bb[3],q[1])});L.push({r:p[0],pts,bb})});
+L.sort((a,b)=>R[b.r][2]-R[a.r][2]);
+// state
+const st={on:new Set([0,1,2,3,4]),sel:-1,stop:-1,pk:-1,park:true,road:true,me:null,pick:false,only:null,os:null,hl:null,v:{x:100.55,y:13.75,k:2600}};
+const cv=$('cv'),cx=cv.getContext('2d');let W,Hh,dpr;
+const X_=(lo)=>(lo-st.v.x)*st.v.k*0.972+W/2,Y_=(la)=>-(la-st.v.y)*st.v.k+Hh/2;
+function fit(){dpr=devicePixelRatio||1;W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr;draw()}
+function path(pts){cx.beginPath();pts.forEach((q,i)=>i?cx.lineTo(X_(q[1]),Y_(q[0])):cx.moveTo(X_(q[1]),Y_(q[0])))}
+function vis(bb){const a=st.v.y-Hh/2/st.v.k,b=st.v.y+Hh/2/st.v.k,c=st.v.x-W/2/st.v.k/.972,d=st.v.x+W/2/st.v.k/.972;return bb[2]>=a&&bb[0]<=b&&bb[3]>=c&&bb[1]<=d}
+function pos(pi,t){const p=P[pi],o=p[4],out=[],dur=o[o.length-1];
+ const chk=d=>{if(t<d||t>d+dur)return;const e=t-d;let j=1;while(j<o.length-1&&o[j]<e)j++;const f=o[j]>o[j-1]?Math.min(1,(e-o[j-1])/(o[j]-o[j-1])):1,a=S[p[3][j-1]],b=S[p[3][j]];out.push([a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f])};
+ for(const [sv,w] of p[5]){if(!act.has(sv))continue;if(Array.isArray(w)){for(const [s,e,h] of w){if(h<=0)continue;for(let d=s+Math.max(0,Math.floor((t-dur-s)/h))*h;d<=Math.min(t,e-1);d+=h)chk(d)}}else chk(w)}
+ return out}
+function draw(){if(!W)return;const t=bkk().sec;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=css('--cv');cx.fillRect(0,0,W,Hh);cx.lineJoin='round';cx.lineCap='round';
+ if(st.road&&!st.only){cx.lineWidth=3;cx.strokeStyle='#9aa6b2';cx.globalAlpha=.5;for(const l of L){if(R[l.r][2]!=3||!vis(l.bb))continue;path(l.pts);cx.stroke()}cx.globalAlpha=1}
+ for(const l of L){const ty=R[l.r][2];if(st.only?!st.only.has(l.r):!st.on.has(ty))continue;if(!vis(l.bb))continue;const sel=l.r==st.sel;if(st.sel>=0&&!sel&&ty==3&&st.v.k<9000){}
+  cx.strokeStyle=R[l.r][3];cx.globalAlpha=sel?1:(st.sel>=0?.12:(ty==3&&!st.only)?.35:.9);cx.lineWidth=sel?5:(ty<3||st.only)?4:1.2;path(l.pts);cx.stroke()}
+ cx.globalAlpha=1;
+ if(st.hl)for(const h of st.hl){cx.strokeStyle='#000';cx.globalAlpha=.25;cx.lineWidth=9;path(h.pts);cx.stroke();cx.globalAlpha=1;cx.strokeStyle=h.c;cx.lineWidth=6;path(h.pts);cx.stroke()}
+ const z=st.v.k;if(z>3500||st.only)S.forEach((s,i)=>{if(!SP[i].length)return;const r_=rail.has(i);if(st.only){if(!st.os.has(i))return}else if(!(r_||z>12000))return;const x=X_(s[2]),y=Y_(s[1]);if(x<0||y<0||x>W||y>Hh)return;cx.beginPath();cx.arc(x,y,r_?4:2.5,0,7);cx.fillStyle=css('--st');cx.fill();cx.strokeStyle=css('--ink');cx.lineWidth=1.5;cx.stroke();if((z>9000&&r_)||(st.only&&z>12000)){cx.fillStyle=css('--ink');cx.font='11px "IBM Plex Sans Thai",sans-serif';cx.fillText(nm(s[0]).replace(/^(BTS|MRT|SRT)\s*/,''),x+6,y-5)}});
+ P.forEach((p,i)=>{const ty=R[p[0]][2];if(st.only?!st.only.has(p[0]):!((ty<3&&st.on.has(ty))||p[0]==st.sel))return;for(const [lo,la] of pos(i,t)){const x=X_(lo),y=Y_(la);cx.beginPath();cx.arc(x,y,6,0,7);cx.fillStyle=R[p[0]][3];cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}});
+ if(st.park&&!st.only)PK.forEach((p,i)=>{const x=X_(p[3]),y=Y_(p[2]);if(x<-9||y<-9||x>W+9||y>Hh+9)return;cx.fillStyle=i==st.pk?'#e08a00':'#2563c9';cx.fillRect(x-8,y-8,16,16);cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.strokeRect(x-8,y-8,16,16);cx.fillStyle='#fff';cx.font='bold 12px sans-serif';cx.fillText('P',x-4,y+4.5)});
+ if(st.me){const x=X_(st.me[1]),y=Y_(st.me[0]);cx.beginPath();cx.arc(x,y,16,0,7);cx.fillStyle='rgba(26,115,232,.2)';cx.fill();cx.beginPath();cx.arc(x,y,7,0,7);cx.fillStyle='#1a73e8';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke()}
+ if(st.stop>=0){const s=S[st.stop];cx.beginPath();cx.arc(X_(s[2]),Y_(s[1]),9,0,7);cx.strokeStyle=css('--ac');cx.lineWidth=3;cx.stroke()}}
+setInterval(()=>{const b=bkk();$('clock').textContent='เวลาประเทศไทย '+String(Math.floor(b.sec/3600)).padStart(2,'0')+':'+String(Math.floor(b.sec/60)%60).padStart(2,'0')+' · ตารางเดินรถวันนี้';draw()},1000);
+// interaction
+let drag=null,pts=new Map(),pd=0,mv=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);mv=0;drag=[e.clientX,e.clientY];if(pts.size==2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;const old=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd);pd=d;mv=9}else{const dx=e.clientX-old[0],dy=e.clientY-old[1];mv+=Math.abs(dx)+Math.abs(dy);st.v.x-=dx/st.v.k/.972;st.v.y+=dy/st.v.k}draw()};
+cv.onpointerup=e=>{pts.delete(e.pointerId);pd=0;if(mv<6)tap(e.clientX,e.clientY)};
+cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8)};
+function zoom(f){st.v.k=Math.min(400000,Math.max(120,st.v.k*f));draw()}$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(.62);
+function tap(px,py){const r=cv.getBoundingClientRect();if(st.pick)return setMe(st.v.y-(py-r.top-Hh/2)/st.v.k,st.v.x+(px-r.left-W/2)/st.v.k/.972);if(st.park&&!st.only){const q=PK.findIndex(p=>Math.abs(X_(p[3])-(px-r.left))<11&&Math.abs(Y_(p[2])-(py-r.top))<11);if(q>=0)return showPark(q)}let b=-1,bd=18;S.forEach((s,i)=>{if(!SP[i].length)return;const d=Math.hypot(X_(s[2])-(px-r.left),Y_(s[1])-(py-r.top));if(d<bd&&(st.only?st.os.has(i):(rail.has(i)||st.v.k>9000))){bd=d;b=i}});if(b>=0)showStop(b)}
+// panes
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x==b));$('a').hidden=b.dataset.t!='a';$('b').hidden=b.dataset.t!='b'});
+$('flt').innerHTML=TY.map((n,i)=>`<span class="chip on" data-i="${i}" role="button" tabindex="0">${n}</span>`).join('')+'<span class="chip on" data-p="1" role="button" tabindex="0">ที่จอดรถ</span><span class="chip on" data-p="2" role="button" tabindex="0">ถนน</span>';
+$('flt').onclick=e=>{if(e.target.dataset.p){const kk=e.target.dataset.p=='2'?'road':'park';st[kk]=!st[kk];e.target.classList.toggle('on');draw();return}const i=+e.target.dataset.i;if(isNaN(i))return;st.on.has(i)?st.on.delete(i):st.on.add(i);e.target.classList.toggle('on');draw();lst()};
+function lst(){const q=$('q').value.trim().toLowerCase();if(st.sel>=0||st.stop>=0||st.pk>=0)return;let h='';
+ const rs=R.map((r,i)=>[r,i]).filter(([r,i])=>st.on.has(r[2])&&(!q||(r[0]+r[1]).toLowerCase().includes(q))).slice(0,40);
+ rs.forEach(([r,i])=>h+=`<div class="row" tabindex="0" data-r="${i}">${rtc(i)}${nm(r[1])}<br><small>${TY[r[2]]} · ${r[4]}</small></div>`);
+ if(q.length>1){let n=0;S.forEach((s,i)=>{if(n<15&&SP[i].length&&s[0].toLowerCase().includes(q)){n++;h+=`<div class="row" tabindex="0" data-s="${i}">📍 ${nm(s[0])}<br><small>ป้าย/สถานี</small></div>`}});PK.forEach((p,k)=>{if((p[0]+' '+p[1]+' ที่จอดรถ').toLowerCase().includes(q))h+=`<div class="row" tabindex="0" data-k="${k}">🅿️ ${p[0]}<br><small>ที่จอดรถ</small></div>`})}
+ $('list').innerHTML=h||'<p class="mut">ไม่พบผลลัพธ์ ลองคำอื่น หรือเปิดประเภทรถเพิ่ม</p>'}
+$('q').oninput=lst;$('me').onclick=locate;$('mep').onclick=locateP;
+$('list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;r.dataset.k!==undefined?showPark(+r.dataset.k):r.dataset.r!==undefined?showRoute(+r.dataset.r):showStop(+r.dataset.s,1)};
+function back(){st.sel=-1;st.stop=-1;st.pk=-1;st.only=null;st.os=null;st.hl=null;$('info').innerHTML='';lst();draw()}
+function showRoute(i){st.sel=i;st.stop=-1;st.pk=-1;st.only=null;st.os=null;const r=R[i],f=RF[i];const ps=P.map((p,k)=>[p,k]).filter(([p])=>p[0]==i);
+ let h=`<button class="chip" onclick="back()">← กลับ</button><div class="big">${rtc(i)}${nm(r[1])}</div><p class="mut">${r[1].split(';')[1]||''} · ${r[4]}${f?` · ค่าโดยสาร ${f[0]==f[1]?f[0]:f[0]+'–'+f[1]} บาท`:''}</p>${appLinks(i)}`;
+ ps.forEach(([p,k])=>{const d=deps(k,0,bkk().sec,3);h+=`<div class="row" data-p="${k}"><b>ไป ${p[1]||nm(S[p[3][p[3].length-1]][0])}</b> <small>${p[3].length} ป้าย</small><br><small>ออกต้นทางถัดไป: ${d.length?d.map(hm).join(', '):'ไม่มีรอบแล้ววันนี้'}</small></div>`});
+ $('info').innerHTML=h;$('list').innerHTML='';const l=L.find(x=>x.r==i);if(l){const b=l.bb;st.v.x=(b[1]+b[3])/2;st.v.y=(b[0]+b[2])/2;st.v.k=Math.min(W/((b[3]-b[1])*.972+.01),Hh/((b[2]-b[0])+.01))*.85}draw()}
+$('info').onclick=e=>{const r=e.target.closest('.row');if(r){const p=P[+r.dataset.p];const m=Math.floor(p[3].length/2);}};
+function showStop(i,c){st.stop=i;st.sel=-1;st.pk=-1;st.hl=null;const s=S[i],t=bkk().sec;const rows=[];
+ SP[i].forEach(([pi,pos])=>{if(pos==P[pi][3].length-1)return;const d=deps(pi,pos,t,2);if(d.length)rows.push([d[0],pi,d])});rows.sort((a,b)=>a[0]-b[0]);
+ let h=`<button class="chip" onclick="back()">← กลับ</button><div class="big">${IC_[K[i]||0]} ${nm(s[0])}</div><p class="mut">${s[0].split(';')[1]||''}${A[i]?'<br>'+A[i]:''}${TC.includes(i)?'<br><b>ศูนย์กลางการเดินทาง (จุดเปลี่ยนรถ)</b>':''}</p>${pkNear(i)}<button class="chip" onclick="setPt('o',${i})">ตั้งเป็นต้นทาง</button> <button class="chip" onclick="setPt('d',${i})">ตั้งเป็นปลายทาง</button><h3>รถที่กำลังจะมา</h3>`;
+ rows.slice(0,25).forEach(([,pi,d])=>{const p=P[pi];h+=`<div class="row">${rtc(p[0])}ไป ${p[1]||'—'}<br><small>${d.map(x=>hm(x)+' (อีก '+Math.max(0,Math.round((x-t)/60))+' นาที)').join(' · ')}</small></div>`});
+ if(!rows.length)h+='<p class="mut">วันนี้ไม่มีรอบรถที่จะมาถึงป้ายนี้ในตาราง</p>';
+ $('info').innerHTML=h;$('list').innerHTML='';if(c){st.v.x=s[2];st.v.y=s[1];st.v.k=Math.max(st.v.k,30000)}draw()}
+const IC_=['🚏','🚆','⛴️','🚇','🚈'];
+function pkNear(i){const s=S[i],l=PK.map((p,k)=>[k,dist(s,[0,p[2],p[3]])]).filter(a=>a[1]<800).sort((a,b)=>a[1]-b[1]).slice(0,3);return l.length?'<p class="mut">ที่จอดรถใกล้เคียง: '+l.map(([k,d])=>`<a href="#" onclick="showPark(${k});return false" style="color:var(--ac)">${PK[k][0]} (${Math.round(d)} ม.)</a>`).join(' · ')+'</p>':''}
+function showPark(k){const p=PK[k];st.pk=k;st.sel=-1;st.stop=-1;st.hl=null;const nn=new Set(),n=[...rail].map(i=>[i,dist(S[i],[0,p[2],p[3]])]).filter(a=>a[1]<900).sort((a,b)=>a[1]-b[1]).filter(([i])=>{const q=nm(S[i][0]);if(nn.has(q))return false;nn.add(q);return true}).slice(0,3);
+ $('info').innerHTML=`<button class="chip" onclick="back()">← กลับ</button><div class="big">🅿️ ${p[0]}</div><p class="mut">${p[4]}${p[6]?'<br>โทร '+p[6]:''}</p>`+p[5].map(x=>`<div class="row" style="cursor:default">${x}</div>`).join('')+(n.length?'<h3>สถานีใกล้ที่สุด</h3>'+n.map(([i,d])=>`<div class="row" onclick="showStop(${i},1)">${IC_[K[i]||0]} ${nm(S[i][0])} <small>เดินประมาณ ${Math.max(1,Math.round(d*1.3/80))} นาที</small></div>`).join(''):'');
+ $('list').innerHTML='';st.v.x=p[3];st.v.y=p[2];st.v.k=Math.max(st.v.k,30000);draw()}
+function locate(){st.pp=false;$('me').textContent='กำลังหาตำแหน่ง…';if(!navigator.geolocation)return nofix();navigator.geolocation.getCurrentPosition(p=>setMe(p.coords.latitude,p.coords.longitude),nofix,{enableHighAccuracy:true,timeout:8000})}
+function nofix(){$('me').textContent='📍 ค้นหาจุดขึ้นรถใกล้ฉัน';st.pick=true;$('list').innerHTML='';$('info').innerHTML='<button class="chip" onclick="st.pick=false;back()">ยกเลิก</button><p>หาตำแหน่งอัตโนมัติไม่ได้ (อาจยังไม่ได้อนุญาตตำแหน่ง) แตะบนแผนที่ตรงจุดที่คุณอยู่เพื่อปักหมุดแทน</p>'}
+function setMe(la,lo){if(st.pp)return setMeP(la,lo);st.me=[la,lo];st.pick=false;$('me').textContent='📍 ค้นหาจุดขึ้นรถใกล้ฉัน';st.sel=-1;st.stop=-1;st.pk=-1;st.hl=null;const t=bkk().sec,c=[0,la,lo],cand=[];
+ S.forEach((s,i)=>{if(!SP[i].length)return;const d=dist(c,s);if(d<1500)cand.push([i,d])});cand.sort((a,b)=>a[1]-b[1]);const nn=new Set(),rows=[];
+ for(const [i,d] of cand){if(rows.length>=8)break;const nx=[],rs=new Set();SP[i].forEach(([pi,pos])=>{if(pos==P[pi][3].length-1)return;const x=deps(pi,pos,t,1)[0];if(x!==undefined){nx.push(x);rs.add(P[pi][0])}});if(!nx.length)continue;const k=nm(S[i][0]);if(nn.has(k))continue;nn.add(k);rows.push([i,d,Math.min(...nx),[...rs]])}
+ $('info').innerHTML='<button class="chip" onclick="back()">← กลับ</button><div class="big">จุดขึ้นรถใกล้คุณ</div>'+(rows.length?rows.map(([i,d,x,rs])=>`<div class="row" onclick="showStop(${i},1)">${IC_[K[i]||0]} <b>${nm(S[i][0])}</b> <small>${Math.round(d)} ม. · เดินประมาณ ${Math.max(1,Math.round(d*1.3/80))} นาที</small><br>${rs.slice(0,4).map(rtc).join('')}<small>${rs.length>4?'+'+(rs.length-4)+' สาย · ':''}รถถัดไป ${hm(x)} (อีก ${Math.max(0,Math.round((x-t)/60))} นาที)</small></div>`).join(''):'<p class="mut">ไม่พบป้ายที่มีรถวิ่งภายใน 1.5 กม. จากจุดนี้ในตารางวันนี้</p>');
+ $('list').innerHTML='';st.v.x=lo;st.v.y=la;st.v.k=Math.max(st.v.k,22000);draw()}
+function setOnly(){const o=window._o||[];st.hl=null;if(!o.length){st.only=null;st.os=null;draw();return}st.only=new Set();st.os=new Set();o.forEach(j=>j.legs.forEach(l=>{const p=P[l.pi];st.only.add(p[0]);p[3].slice(l.f,l.t+1).forEach(s=>st.os.add(s))}));st.sel=-1;st.stop=-1;st.pk=-1;$('info').innerHTML='';draw()}
+function clearOnly(){st.only=null;st.os=null;st.hl=null;draw()}
+function pickRes(n){const c=document.querySelector('.card[data-n="'+n+'"]');if(c)c.click()}
+const AND=/Android/i.test(navigator.userAgent),APPS={v:['ViaBus','https://apps.apple.com/app/id1074208600','https://play.google.com/store/search?q=ViaBus&c=apps'],t:['TSB Go Plus','https://apps.apple.com/th/app/tsb-go-plus/id6463791254','https://play.google.com/store/apps/details?id=com.kasidej.tsbgo_plus'],b:['BTS SkyTrain','https://apps.apple.com/us/app/id1405046331','https://play.google.com/store/search?q=BTS%20SkyTrain%20Bangkok%20Mass%20Transit%20System&c=apps']};
+function appLinks(ri){const r=R[ri],k=r[4]=='TSB'?['t']:r[4]=='BTSC'?['b']:r[2]>=3?['v']:[];if(!k.length)return'';return '<div class="mut" style="margin:6px 0">เช็กเวลาในแอป (ค้นหาสาย '+r[0]+'): '+k.map(x=>`<a class="chip on" style="text-decoration:none;display:inline-block" href="${APPS[x][AND?2:1]}" target="_blank" rel="noopener">${APPS[x][0]}</a>`).join(' ')+'</div>'}
+const LBL='📍 หาตำแหน่งและป้าย/สถานีใกล้ฉัน';
+function locateP(){st.pp=true;$('mep').textContent='กำลังหาตำแหน่ง…';if(!navigator.geolocation)return nofixP();navigator.geolocation.getCurrentPosition(p=>setMeP(p.coords.latitude,p.coords.longitude),nofixP,{enableHighAccuracy:true,timeout:8000})}
+function nofixP(){$('mep').textContent=LBL;st.pick=true;st.pp=true;$('nearp').innerHTML='<p>หาตำแหน่งอัตโนมัติไม่ได้ (อาจยังไม่ได้อนุญาตตำแหน่ง) แตะบนแผนที่ตรงจุดที่คุณอยู่เพื่อปักหมุดแทน</p>'}
+function setPlan(w,i){$(w).value=nm(S[i][0]);$(w).dataset.i=i}
+function focusStop(i){st.stop=i;st.v.x=S[i][2];st.v.y=S[i][1];st.v.k=Math.max(st.v.k,30000);draw()}
+function setMeP(la,lo){st.me=[la,lo];st.pick=false;st.pp=false;$('mep').textContent=LBL;const t=bkk().sec,c=[0,la,lo],cand=[];
+ S.forEach((s,i)=>{if(!SP[i].length)return;const d=dist(c,s);if(d<1500)cand.push([i,d])});cand.sort((a,b)=>a[1]-b[1]);const nn=new Set(),rows=[];
+ for(const [i,d] of cand){if(rows.length>=8)break;const nx=[],rs=new Set();SP[i].forEach(([pi,pos])=>{if(pos==P[pi][3].length-1)return;const x=deps(pi,pos,t,1)[0];if(x!==undefined){nx.push(x);rs.add(P[pi][0])}});if(!nx.length)continue;const k=nm(S[i][0]);if(nn.has(k))continue;nn.add(k);rows.push([i,d,Math.min(...nx),[...rs]])}
+ if(rows.length){const n0=rows[0][0];setPlan('o',n0);$('o').value='📍 ตำแหน่งของฉัน (ใกล้ '+nm(S[n0][0])+')'}
+ $('nearp').innerHTML='<h3>ใกล้คุณ</h3>'+(rows.length?(A[rows[0][0]]?`<p class="mut">ที่อยู่ใกล้เคียง (จากป้ายที่ใกล้ที่สุด): ${A[rows[0][0]]}</p>`:'')+rows.map(([i,d,x,rs])=>`<div class="row" style="cursor:default">${IC_[K[i]||0]} <b>${nm(S[i][0])}</b> <small>${Math.round(d)} ม. · เดิน ~${Math.max(1,Math.round(d*1.3/80))} นาที</small><br>${rs.slice(0,4).map(rtc).join('')}<small>${rs.length>4?'+'+(rs.length-4)+' สาย · ':''}รถถัดไป ${hm(x)} (อีก ${Math.max(0,Math.round((x-t)/60))} นาที)</small><br><span class="chip" onclick="setPlan('o',${i})">ตั้งเป็นต้นทาง</span> <span class="chip" onclick="setPlan('d',${i})">ตั้งเป็นปลายทาง</span> <span class="chip" onclick="focusStop(${i})">ดูบนแผนที่</span></div>`).join(''):'<p class="mut">ไม่พบป้ายที่มีรถวิ่งภายใน 1.5 กม. จากจุดนี้ในตารางวันนี้</p>');
+ st.v.x=lo;st.v.y=la;st.v.k=Math.max(st.v.k,22000);draw()}
+function setPt(w,i){$(w).value=nm(S[i][0]);$(w).dataset.i=i;document.querySelector('[data-t=b]').click()}
+// planner
+$('o').oninput=$('d').oninput=e=>{e.target.dataset.i='';const q=e.target.value.toLowerCase();if(q.length<2)return;let n=0,h='';S.forEach((s,i)=>{if(n<30&&SP[i].length&&s[0].toLowerCase().includes(q)){n++;h+=`<option value="${nm(s[0])}">`}});$('dl').innerHTML=h};
+function resolve(el){if(el.dataset.i)return +el.dataset.i;const q=el.value.trim();return S.findIndex((s,i)=>SP[i].length&&nm(s[0])==q)}
+$('tm').value=hm(bkk().sec);
+$('go').onclick=()=>{const a=resolve($('o')),b=resolve($('d'));if(a<0||b<0){$('res').innerHTML='<p>เลือกชื่อป้ายจากรายการแนะนำทั้งต้นทางและปลายทาง</p>';return}
+ const [h,m]=$('tm').value.split(':').map(Number),t=(h||0)*3600+(m||0)*60,O=new Map(near(a,300)),Dm=new Map(near(b,300));O.set(a,0);Dm.set(b,0);
+ const dest=new Map();for(const [s] of Dm)for(const [pi,j] of SP[s]){if(!dest.has(pi))dest.set(pi,[]);dest.get(pi).push([j,s])}
+ const out=[],key=new Set();
+ const lastDest=(pi,from)=>{let best=null;for(const [j,s] of dest.get(pi)||[])if(j>from&&(!best||P[pi][4][j]<P[pi][4][best[0]]))best=[j,s];return best};
+ for(const [os,wo] of O)for(const [pi,pos] of SP[os]){const bd=deps(pi,pos,t+wo,1)[0];if(bd===undefined)continue;const o=P[pi][4];
+  const dd=lastDest(pi,pos);if(dd){const ar=bd+o[dd[0]]-o[pos]+Dm.get(dd[1])*1;const k=pi+'';if(!key.has(k)){key.add(k);out.push({ar,legs:[{pi,f:pos,t:dd[0],b:bd,a:bd+o[dd[0]]-o[pos]}],wo,wd:Dm.get(dd[1])})}}
+  else for(let k=pos+1;k<o.length;k++){const tk=bd+o[k]-o[pos];for(const [ns,wk] of near(P[pi][3][k],250)){for(const [qi,qp] of SP[ns]){if(qi==pi||!dest.has(qi))continue;const d2=lastDest(qi,qp);if(!d2)continue;const b2=deps(qi,qp,tk+wk,1)[0];if(b2===undefined)continue;const q=P[qi][4],ar=b2+q[d2[0]]-q[qp]+Dm.get(d2[1]);const kk=pi+'>'+qi;if(!key.has(kk)){key.add(kk);out.push({ar,legs:[{pi,f:pos,t:k,b:bd,a:tk},{pi:qi,f:qp,t:d2[0],b:b2,a:b2+q[d2[0]]-q[qp]}],wo,wd:Dm.get(d2[1])})}}}}}
+ out.sort((x,y)=>x.ar-y.ar||x.legs.length-y.legs.length);window._o=out.slice(0,6);setOnly();
+ $('res').innerHTML=window._o.length?'<button class="chip" onclick="clearOnly()">แสดงทุกเส้นทางบนแผนที่</button>'+window._o.map((j,n)=>{const l0=j.legs[0],L1=j.legs[j.legs.length-1];
+  return `<div class="card" data-n="${n}"><div class="big">ถึง ${hm(j.ar)} <small class="mut">ใช้เวลา ${Math.round((j.ar-t)/60)} นาที · ${j.legs.length>1?'ต่อรถ 1 ครั้ง':'ไม่ต้องต่อรถ'}</small></div>`+j.legs.map(l=>{const p=P[l.pi],ri=p[0],fa=F[ri+'|'+p[3][l.f]+'|'+p[3][l.t]];return `<div class="leg"><i style="background:${R[ri][3]}"></i><div>${rtc(ri)}ไป ${p[1]||''}<br><small>ขึ้น ${nm(S[p[3][l.f]][0])} ${hm(l.b)}<br>ลง ${nm(S[p[3][l.t]][0])} ${hm(l.a)}${fa?' · ค่าโดยสาร '+fa+' บาท':''}</small>${appLinks(ri)}</div></div>`}).join('')+'</div>'}).join(''):'<p>ไม่พบเส้นทางตามตารางที่เหลือวันนี้ ลองเลือกเวลาอื่น หรือต้นทาง/ปลายทางที่ใกล้ขึ้น</p>';pickRes(0)};
+$('res').onclick=e=>{const c=e.target.closest('.card');if(!c)return;document.querySelectorAll('.card').forEach(x=>x.classList.toggle('sel',x==c));const j=window._o[+c.dataset.n];st.sel=-1;
+ st.hl=j.legs.map(l=>{const p=P[l.pi];return{c:R[p[0]][3],pts:p[3].slice(l.f,l.t+1).map(s=>[S[s][1],S[s][2]])}});const all=st.hl.flatMap(h=>h.pts);const la=all.map(q=>q[0]),lo=all.map(q=>q[1]);
+ st.v.y=(Math.min(...la)+Math.max(...la))/2;st.v.x=(Math.min(...lo)+Math.max(...lo))/2;st.v.k=Math.min(W/((Math.max(...lo)-Math.min(...lo))*.972+.004),Hh/((Math.max(...la)-Math.min(...la))+.004))*.8;draw()};
+addEventListener('resize',fit);fit();lst();
+</script></body></html>
